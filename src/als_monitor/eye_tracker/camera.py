@@ -98,14 +98,16 @@ class WebcamCamera:
             reported_fourcc = int(self.cap.get(cv2.CAP_PROP_FOURCC))
             fourcc_text = "".join(chr((reported_fourcc >> (8 * i)) & 0xFF)
                                   for i in range(4)).strip("\x00") or "unknown"
-            print("[camera] USB camera index %d; format %s; size %.0fx%.0f; "
-                  "reported FPS %.1f. "
+            print("[camera] USB camera index %d; backend %s; format %s; size %.0fx%.0f; "
+                  "requested FPS %.1f; reported FPS %.1f; exposure setting %.2f "
+                  "(backend units). "
                   "Receive-time timestamps include camera/driver buffering; "
                   "low frame rates may invalidate trials."
-                  % (config.WEBCAM_INDEX, fourcc_text,
+                  % (config.WEBCAM_INDEX, self.cap.getBackendName(), fourcc_text,
                      self.cap.get(cv2.CAP_PROP_FRAME_WIDTH),
                      self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT),
-                     self.cap.get(cv2.CAP_PROP_FPS)), flush=True)
+                     self.fps, self.cap.get(cv2.CAP_PROP_FPS),
+                     self.cap.get(cv2.CAP_PROP_EXPOSURE)), flush=True)
             time.sleep(config.CAMERA_WARMUP_S)
         except Exception as exc:
             self.stop()

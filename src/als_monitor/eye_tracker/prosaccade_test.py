@@ -329,6 +329,7 @@ class ProsaccadeTest:
         self._wait(config.CALIBRATION_DURATION_S, show_preview=True)
         end = time.perf_counter()
 
+        capture_times, processing_times = self.sampler.timing_snapshot(start, end)
         samples = self.sampler.get_samples(start, end)
         found = [s for s in samples if s.found]
         n_total = max(1, len(samples))
@@ -346,6 +347,22 @@ class ProsaccadeTest:
         times = np.array([s.timestamp for s in found])
         dt = float(np.median(np.diff(times))) if times.size > 1 else float("nan")
         fps = (1.0 / dt) if dt and dt > 0 else float("nan")
+        capture_intervals = np.diff(capture_times)
+        capture_ms = (1000.0 * float(np.median(capture_intervals))
+                      if capture_intervals.size else float("nan"))
+        capture_fps = 1000.0 / capture_ms if capture_ms > 0 else float("nan")
+        tracking_p95_ms = (1000.0 * float(np.percentile(processing_times, 95))
+                           if processing_times else float("nan"))
+        valid_p95_ms = 1000.0 * float(np.percentile(np.diff(times), 95))
+        print("[sampling] Camera delivery median %.1f fps (%.2f ms); "
+              "valid pupil median %.1f fps (%.2f ms), interval p95 %.2f ms; "
+              "tracking p95 %.2f ms; "
+              "camera frames %d, processed %d, detection misses %d; "
+              "run totals: skipped before tracking %d, video queue drops %d"
+              % (capture_fps, capture_ms, fps, dt * 1000, valid_p95_ms, tracking_p95_ms,
+                 len(capture_times), len(samples), len(samples) - len(found),
+                 self.sampler.frames_skipped, self.sampler.video_frames_skipped),
+              flush=True)
 
         self.baseline = (float(np.median(xs)), float(np.median(ys)), noise)
 
